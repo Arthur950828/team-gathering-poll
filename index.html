@@ -120,12 +120,12 @@ const CONFIG = {
     "😭 含淚拒絕（以上都不方便）"
   ],
   ROSTER: {
-    "近洋一課":["Eric Li 李宗勳 課長","Gina Wu 吳珮姍","Owen Liao 廖彥頡","Cyndia Chou 周穎辰","Leila Chen 陳淑芳"],
-    "近洋二課":["Nick Wang 王國臻 課長","Jo Chuang 莊英婷 專案課長","Rosa Li 李若慈","Joey Tsai 蔡恩顥"],
-    "遠洋一課":["Lois Chiu 邱佑嚴 經理","Will Chen 陳威任","Mira Kuo 郭琬芳","Arthur Su 蘇晏","Laura Huang 黃芷暄"],
-    "遠洋二課":["Lois Chiu 邱佑嚴 經理","Frank Lee 李誠友","Aurea Lu 呂晨彣","Winnie Su 蘇文儀","Lucius Hsieh 謝其叡"],
-    "全球物流夥伴服務一組":["Tony Chang 張正廷 課長","Calvin Hung 洪曾譯"],
-    "全球物流夥伴服務二組":["Mike Chang 張哲愷 副理","Vicky Yuan 袁佳琪 專案課長"]
+    "近洋一課":["Eric Li","Gina Wu","Owen Liao","Cyndia Chou","Leila Chen"],
+    "近洋二課":["Nick Wang","Jo Chuang","Rosa Li","Joey Tsai"],
+    "遠洋一課":["Lois Chiu","Will Chen","Mira Kuo","Arthur Su","Laura Huang"],
+    "遠洋二課":["Lois Chiu","Frank Lee","Aurea Lu","Winnie Su","Lucius Hsieh"],
+    "全球物流夥伴服務一組":["Tony Chang","Calvin Hung"],
+    "全球物流夥伴服務二組":["Mike Chang","Vicky Yuan"]
   }
 };
 /* ============================================== */
@@ -138,6 +138,10 @@ $("deadline").textContent = "⏰ " + CONFIG.DEADLINE_TEXT;
 // 隱藏開關：點標題橘色的字，顯示或收起「投票明細」
 let lastVoters = [];
 function renderDetails() {
+  const en = n => String(n).replace(/[^\x00-\x7F]/g, "").replace(/\s+/g, " ").trim();
+  const mp = new Map();
+  lastVoters.forEach(v => mp.set(en(v.person), Object.assign({}, v, {person: en(v.person)})));
+  const vs = [...mp.values()];
   const box = $("detailBody"); box.innerHTML = "";
   function table(title, head, rows) {
     const h = document.createElement("h3"); h.textContent = title; box.appendChild(h);
@@ -154,18 +158,18 @@ function renderDetails() {
   }
   // 依日期：每一天 → 投那一天的人
   const byDate = CONFIG.DATES.map(d => {
-    const names = lastVoters.filter(v => (v.dates || []).includes(d)).map(v => v.person);
+    const names = vs.filter(v => (v.dates || []).includes(d)).map(v => v.person);
     return [d, names.length + " 人", names.join("、") || "—"];
   });
   table("各日期投票名單", ["日期", "人數", "投票的人"], byDate);
   // 依地點：每個地點 → 投那個地點的人
   const byPlace = CONFIG.PLACES.map(p => {
-    const names = lastVoters.filter(v => v.place === p.name).map(v => v.person);
+    const names = vs.filter(v => v.place === p.name).map(v => v.person);
     return [p.name, names.length + " 人", names.join("、") || "—"];
   });
   table("各地點投票名單", ["地點", "人數", "投票的人"], byPlace);
   // 尚未投票：以姓名比對（同名者只要在任一課投過就算已投）
-  const voted = new Set(lastVoters.map(v => v.person));
+  const voted = new Set(vs.map(v => v.person));
   let totalPeople = 0, totalUnvoted = 0;
   const seen = new Set();
   const unvoted = Object.entries(CONFIG.ROSTER).map(([g, list]) => {
