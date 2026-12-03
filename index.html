@@ -40,6 +40,8 @@
   #details.open{display:block}
   table.vt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
   table.vt th,table.vt td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+  table.vt td:nth-child(1){white-space:nowrap;font-weight:600}
+  table.vt td:nth-child(2){white-space:nowrap}
   table.vt th{background:#eef3fa;color:var(--navy);font-size:13px}
   .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media(max-width:520px){.pgrid{grid-template-columns:1fr}}
@@ -138,18 +140,31 @@ let lastVoters = [];
 function renderDetails() {
   const box = $("detailBody"); box.innerHTML = "";
   if (!lastVoters.length) { box.textContent = "目前還沒有人投票。"; return; }
-  const t = document.createElement("table"); t.className = "vt";
-  const hr = document.createElement("tr");
-  ["課別", "姓名", "地點", "日期"].forEach(h => { const th = document.createElement("th"); th.textContent = h; hr.appendChild(th); });
-  t.appendChild(hr);
-  lastVoters.forEach(v => {
-    const tr = document.createElement("tr");
-    [v.grp, v.person, v.place, (v.dates || []).join("、")].forEach(x => {
-      const td = document.createElement("td"); td.textContent = x; tr.appendChild(td);
+  function table(title, head, rows) {
+    const h = document.createElement("h3"); h.textContent = title; box.appendChild(h);
+    const t = document.createElement("table"); t.className = "vt";
+    const hr = document.createElement("tr");
+    head.forEach(x => { const th = document.createElement("th"); th.textContent = x; hr.appendChild(th); });
+    t.appendChild(hr);
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      r.forEach(x => { const td = document.createElement("td"); td.textContent = x; tr.appendChild(td); });
+      t.appendChild(tr);
     });
-    t.appendChild(tr);
+    box.appendChild(t);
+  }
+  // 依日期：每一天 → 投那一天的人
+  const byDate = CONFIG.DATES.map(d => {
+    const names = lastVoters.filter(v => (v.dates || []).includes(d)).map(v => v.person);
+    return [d, names.length + " 人", names.join("、") || "—"];
   });
-  box.appendChild(t);
+  table("各日期投票名單", ["日期", "人數", "投票的人"], byDate);
+  // 依地點：每個地點 → 投那個地點的人
+  const byPlace = CONFIG.PLACES.map(p => {
+    const names = lastVoters.filter(v => v.place === p.name).map(v => v.person);
+    return [p.name, names.length + " 人", names.join("、") || "—"];
+  });
+  table("各地點投票名單", ["地點", "人數", "投票的人"], byPlace);
 }
 const secret = document.querySelector("#title em");
 if (secret) secret.addEventListener("click", () => {
