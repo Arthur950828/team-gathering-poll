@@ -139,7 +139,6 @@ $("deadline").textContent = "⏰ " + CONFIG.DEADLINE_TEXT;
 let lastVoters = [];
 function renderDetails() {
   const box = $("detailBody"); box.innerHTML = "";
-  if (!lastVoters.length) { box.textContent = "目前還沒有人投票。"; return; }
   function table(title, head, rows) {
     const h = document.createElement("h3"); h.textContent = title; box.appendChild(h);
     const t = document.createElement("table"); t.className = "vt";
@@ -165,6 +164,16 @@ function renderDetails() {
     return [p.name, names.length + " 人", names.join("、") || "—"];
   });
   table("各地點投票名單", ["地點", "人數", "投票的人"], byPlace);
+  // 尚未投票：以姓名比對（同名者只要在任一課投過就算已投）
+  const voted = new Set(lastVoters.map(v => v.person));
+  let totalPeople = 0, totalUnvoted = 0;
+  const seen = new Set();
+  const unvoted = Object.entries(CONFIG.ROSTER).map(([g, list]) => {
+    const miss = list.filter(n => !voted.has(n));
+    list.forEach(n => { if (!seen.has(n)) { seen.add(n); totalPeople++; if (!voted.has(n)) totalUnvoted++; } });
+    return [g, miss.length + " 人", miss.join("、") || "✓ 全員已投"];
+  });
+  table("尚未投票（共 " + totalUnvoted + " / " + totalPeople + " 人）", ["課別", "人數", "尚未投票的人"], unvoted);
 }
 const secret = document.querySelector("#title em");
 if (secret) secret.addEventListener("click", () => {
